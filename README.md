@@ -1,59 +1,35 @@
-# TOOLBOX
+# 秃子的工具箱
 
-本项目旨在制作和保存一些平时很有用的 `python`自动化脚本，以用来方便大家的使用。
+桌面端的六个小工具，共用一个 PyQt5 界面。关闭某个工具会回到启动器，独立模块也可单独启动。
 
-## 下载
+**请勿使用旧版本的图片分类处理原件。** 旧逻辑会清空输入目录中未移动的文件。此版本只会复制受支持的照片，保留输入文件和其他文档。请在新目录中用样本验证后再处理重要资料。
 
-发行版本:[下载](https://github.com/ptsfdtz/useful-toolbox/releases/download/0.1.3/Toolbox-0.1.3-x86_64-pc-windows.zip)
-源码:[下载](https://github.com/ptsfdtz/useful-toolbox/archive/refs/tags/0.0.4.zip)
+## 本地运行
 
-## 描述
+建议使用 Python 3.11 和独立虚拟环境。在仓库根目录运行以下 PowerShell 命令。
 
-### 1. 发行版
-
-如果你只是想使用这个工具箱的话，可以去下载发行版本：[下载链接](https://github.com/ptsfdtz/useful-toolbox/releases/download/0.1.3/Toolbox-0.1.3-x86_64-pc-windows.zip)
-
-下载完成后解压，会看到![1709771126585](image/README/1709771126585.png)
-
-打开 `dist` 文件夹运行 `app.exe` 即可。
-
-### 2. 源码
-
-如果你觉得发行版的文件太大了，你可以克隆本仓库。
-
-```sh
-git clone https://github.com/ptsfdtz/useful-toolbox.git
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe src/app.py
 ```
 
-在文件夹中打开终端，安装 `requirements`库。
+Windows 版固定使用 PyQt5 5.15.11。在 Windows x64、Python 3.11 和 Qt 5.15.2 下，PyQt5 5.15.12 读取内嵌的 `qt.conf` 时可能触发访问冲突（`0xC0000005`）。已创建虚拟环境的用户可重新执行上面的依赖安装命令。
 
-```sh
-pip install -r requirements.txt
+## 功能
+
+- 图片分类。选择两个互不包含的文件夹。递归扫描常见 JPEG 和 RAW 扩展名，按 EXIF 拍摄日期分类，未读到日期时放在“未注明日期”中。跳过目录链接、文件链接和无关文件。目标同名且相同内容会跳过，内容不同会另起文件名。重复运行可以补拷未完成的文件。
+- 图片转 PDF。读取所选目录顶层的 JPG、JPEG、PNG，按文件名排序，一图一页。尊重 EXIF 方向，输出文件已存在时自动编号。包含损坏图片时保留原 PDF 并报告错误。
+- 办公文档转 PDF。一个工作簿生成一份 PDF，导出可见工作表里的单元格数据，包含其中隐藏的行和列。宽表分栏，长表分页。公式显示为文本，图片、图表、合并格式和原打印版式不保留。DOCX 使用 docx2pdf，需安装 Windows 或 macOS 版 Microsoft Word。请只转换可信的文档。
+- 随机抽签。选择含「姓名」列的 XLSX 表格，每行一票，每次独立抽取。
+- 现场签到。选择含「姓名」列的 XLSX 表格。首次有效签到会新建带“签到”后缀的副本，并在「签到状态」列记录结果。后续写入同一副本。重名时停止并提示，外部修改过副本时请重新选取最新文件。
+- 邮件发送。使用 163、QQ 或 Gmail 发件邮箱及其授权码，XLSX 第一行需要「姓名」「邮箱」两列，正文可写 `{姓名}`。空值、重复地址或无效邮箱会中止整批。核对收件人和首封预览后才能发送，授权码不写入文件。发生中断请先检查已发送记录。
+
+## 离线回归
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-使用只需要运行 `app.py`文件。
-
-## 使用
-
-1. 图片转 PDF
-
-选择一个你存储图片的文件夹，而不是单个图片，转换完成的 pdf 文件会在根目录。
-
-1. 网络测速
-2. 随机抽奖
-
-![1709772046310](image/README/1709772046310.png)
-
-目前只适配姓名，可以选择人员名单，例如 excel 表格。
-
-![1709772269447](image/README/1709772269447.png)
-
-列的第一行需要是 `姓名`。
-
-4.批量发送邮件
-
-![1709874425999](image/README/1709874425999.png)
-
-将需要发送的邮箱 excel 表 `index.xlsx`放在根目录中。
-
-列的第一行需要是 `邮箱`。
+测试使用临时目录和样本表格，Qt 使用离屏模式，SMTP 和 Word 均使用测试替身。

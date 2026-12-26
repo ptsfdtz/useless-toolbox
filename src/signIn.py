@@ -1,90 +1,63 @@
-import sys
-from PyQt5.QtWidgets import QApplication, QWidget, QLabel, QLineEdit, QPushButton, QVBoxLayout, QHBoxLayout, QDesktopWidget, QFileDialog
 from PyQt5.QtCore import Qt
-import openpyxl
+from PyQt5.QtWidgets import QWidget, QLabel, QLineEdit, QPushButton, QVBoxLayout, QFileDialog
+
+from roster import Attendance
+from ui import launch
+
 
 class SignInApp(QWidget):
     def __init__(self):
         super().__init__()
-
-        self.init_ui()
-
-    def init_ui(self):
-        self.setWindowTitle('签到应用')
-
-        screen = QDesktopWidget().screenGeometry()
-        window_size = self.geometry()
-        self.setGeometry((screen.width() - window_size.width()) // 2,
-                         (screen.height() - window_size.height()) // 2,
-                         500, 300)
-
-        self.label = QLabel('请输入要签到的姓名:', self)
-        self.name_input = QLineEdit(self)
-        self.sign_in_button = QPushButton('签到', self)
-        self.result_label = QLabel('', self)
-        self.choose_list_button = QPushButton('选择名单', self)
-
-        layout = QVBoxLayout()
-        layout.addWidget(self.label)
-        layout.addWidget(self.name_input)
-        layout.addWidget(self.choose_list_button)
-        layout.addWidget(self.sign_in_button)
-        layout.addWidget(self.result_label)
-
-        self.sign_in_button.clicked.connect(self.perform_sign_in)
+        self.setWindowTitle("现场签到")
+        self.resize(480, 260)
+        self.session = None
+        self.name_input = QLineEdit()
+        self.name_input.setPlaceholderText("请输入姓名")
+        choose = QPushButton("选择 XLSX 名单")
+        self.sign_button = QPushButton("签到")
+        self.path_label = QLabel("首次签到时会在原目录创建副本，原名单保留。")
+        self.result = QLabel()
+        for label in [self.path_label, self.result]:
+            label.setWordWrap(True)
+            label.setTextFormat(Qt.PlainText)
+            label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout = QVBoxLayout(self)
+        for w in [choose, self.path_label, self.name_input, self.sign_button, self.result]:
+            layout.addWidget(w)
+        choose.clicked.connect(self.choose)
         self.name_input.returnPressed.connect(self.perform_sign_in)
-        self.choose_list_button.clicked.connect(self.choose_sign_in_list)
+        self.sign_button.clicked.connect(self.perform_sign_in)
 
-        h_layout = QHBoxLayout()
-        h_layout.addStretch(1)
-        h_layout.addWidget(self.sign_in_button)
-        h_layout.addStretch(1)
-
-        layout.addLayout(h_layout)
-
-        self.setLayout(layout)
+    def choose(self):
+        path, _ = QFileDialog.getOpenFileName(self, "选择名单", "", "名单 (*.xlsx)")
+        if path:
+            self.session = None
+            self.path_label.clear()
+            try:
+                self.session = Attendance(path)
+                self.path_label.setText("输入名单 · " + path)
+                self.result.clear()
+                self.name_input.setFocus()
+            except Exception as exc:
+                self.result.setText(str(exc))
 
     def perform_sign_in(self):
-        name_to_check = self.name_input.text()
-        result = self.sign_in(self.selected_file, name_to_check)
-        self.result_label.setText(result)
-
-        self.name_input.clear()
-
-    def sign_in(self, file_path, name):
+        if self.session is None:
+            self.result.setText("请先选择名单。")
+            return
         try:
-            workbook = openpyxl.load_workbook(file_path)
-            sheet = workbook.active
+            self.result.setText(self.session.sign(self.name_input.text()))
+            if self.session.output:
+                self.path_label.setText(f"当前签到副本 · {self.session.output}")
+            self.name_input.clear()
+            self.name_input.setFocus()
+        except Exception as exc:
+            self.result.setText(str(exc))
 
-            for idx, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
-                if row[0] == name:
-                    sheet.cell(row=idx, column=2, value='已签到')
-                    workbook.save(file_path)
-                    return f"{name} 已签到"
-
-            return f"未找到姓名：{name}"
-
-        except FileNotFoundError:
-            return f"文件未找到：{file_path}"
-        except Exception as e:
-            return f"读取文件时出错：{e}"
-
-    def choose_sign_in_list(self):
-        options = QFileDialog.Options()
-        options |= QFileDialog.DontUseNativeDialog
-        file_dialog = QFileDialog()
-        file_dialog.setNameFilter("Excel files (*.xlsx)")
-        file_dialog.setOptions(options)
-
-        if file_dialog.exec_() == QFileDialog.Accepted:
-            self.selected_file = file_dialog.selectedFiles()[0]
-            self.result_label.setText(f"已选择名单：{self.selected_file}")
 
 def main():
-    app = QApplication(sys.argv)
-    window = SignInApp()
-    window.show()
-    sys.exit(app.exec_())
+    return launch(SignInApp)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

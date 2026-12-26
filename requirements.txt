@@ -1,7 +1,7 @@
-tk
-reportlab
-Pillow
-PyQt5
-openpyxl
-exifread
-docx2pdf
+reportlab>=4
+Pillow>=10
+PyQt5==5.15.11; sys_platform == "win32"
+PyQt5>=5.15; sys_platform != "win32"
+openpyxl>=3.1
+exifread>=3
+docx2pdf>=0.1.8
